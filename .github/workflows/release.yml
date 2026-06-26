@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Create a release from this run'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare package
+        shell: bash
+        run: |
+          mkdir -p dist/mpv-proxy-rotate
+          cp mpv_proxy_rotate.lua dist/mpv-proxy-rotate/main.lua
+          cp proxies.txt dist/mpv-proxy-rotate/proxies.txt
+
+      - name: Create archive
+        shell: bash
+        run: |
+          mkdir -p assets
+          (cd dist && zip -r ../assets/mpv-proxy-rotate.zip .)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpv-proxy-rotate
+          path: assets
+
+  release:
+    name: Create Release
+    needs: package
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.create_release == 'true'
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mpv-proxy-rotate
+          path: assets
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('manual-{0}', github.sha) }}
+          files: assets/*
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
