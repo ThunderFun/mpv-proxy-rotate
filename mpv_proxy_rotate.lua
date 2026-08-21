@@ -60,8 +60,10 @@ local SLOW_CACHE_RUN = 2
 -- Protocols that bypass yt-dlp entirely.
 local non_ytdl_protos = { "rtsp://", "rtmp://", "mms://", "dvb://" }
 
--- Builds the ytdl-raw-options string for a given proxy URL, keyed by
--- ytdl_extractor_profile name.
+-- Preset builders for ytdl_extractor_profile values that need extra
+-- extractor args beyond the player_client name. Any other value is passed
+-- through as a plain player_client (see apply_proxy_settings), so new
+-- yt-dlp clients work without script changes.
 local profile_builders = {
     ios_m3u8 = function(px)
         return 'proxy=' .. px .. ',extractor-args="youtube:player_client=ios,formats=missing_pot",format="bv[protocol=m3u8_native][height<=' .. opts.max_resolution .. ']+ba/b"'
@@ -465,6 +467,7 @@ local function select_proxy()
     local url = get_next_proxy()
     if url then
         current_proxy_url = url
+        mp.msg.info("Using " .. proxy_label(url) .. " of " .. #proxies)
         dprint("selected " .. proxy_label(url))
         return true
     end
@@ -491,10 +494,25 @@ local function apply_proxy_settings()
     local px = current_proxy_url
     mp.set_property("file-local-options/proxy", px)
 
-    local builder = profile_builders[opts.ytdl_extractor_profile]
+    local profile = opts.ytdl_extractor_profile
+    if type(profile) ~= "string" then profile = "none" end
+
+    local builder = profile_builders[profile]
     local ytdl_opts
     if builder then
         ytdl_opts = builder(px)
+    elseif profile ~= "none" and profile ~= "" then
+        -- Treat any other value as a player_client list. Commas are
+        -- allowed and stay safe inside the quoted extractor-args value;
+        -- quotes are rejected to keep the option string intact.
+        profile = profile:gsub(",,", ","):gsub("^,", ""):gsub(",$", "")
+        if profile ~= "" and profile:match("^[%w_%-,]+$") then
+            ytdl_opts = 'proxy=' .. px .. ',extractor-args="youtube:player_client=' .. profile .. '"'
+        else
+            mp.msg.warn("ytdl_extractor_profile '" .. profile
+                .. "' contains invalid characters, using proxy only")
+            ytdl_opts = "proxy=" .. px .. ","
+        end
     else
         ytdl_opts = "proxy=" .. px .. ","  -- no profile: proxy only
     end

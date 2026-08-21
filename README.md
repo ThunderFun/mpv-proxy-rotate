@@ -49,7 +49,7 @@ The following options are defined in the Lua script with default values. You can
 | `auto_restart_on_failure` | `false` | On failure, automatically restart with the next proxy available. |
 | `cooldown_hours` | `16` | How long to block a proxy after a bot challenge. |
 | `fallback_to_direct` | `false` | Use a direct connection if all proxies are blocked. |
-| `ytdl_extractor_profile` | `none` | YouTube extractor profile to use. Disabled by default; set to `android_vr` or `ios_m3u8` to enable. |
+| `ytdl_extractor_profile` | `none` | YouTube extractor profile to use. Disabled by default. Set to any yt-dlp YouTube player client name (e.g. `visionos`, `web_embedded`, `android`, `tv`), or to one of the presets: `ios_m3u8` (m3u8 formats, respects `max_resolution`) or `android_vr` (excludes the sdkless client). |
 | `max_resolution` | `2160` | Maximum video resolution for the `ios_m3u8` extractor profile. |
 | `proxy_domains` | domains | Comma-separated list of domains that trigger the proxy. Use `*` to proxy all yt-dlp URLs. |
 | `enable_reliability_monitoring` | `false` | Master toggle for the reliability features (tiered selection, block/slow counts, cache monitoring). When disabled, the script uses simple sequential round-robin selection and cooldown-only blocking. |
